@@ -112,6 +112,7 @@ _CONFIG_SCHEMA = [
     _cfg_field("recall_limit", "Maximum memories injected by automatic recall", type="integer", minimum=1, maximum=100, default=6),
     _cfg_field("recall_score_threshold", "Minimum relevance score for automatic recall", type="number", minimum=0.0, maximum=1.0, step=0.01, default=0.15),
     _cfg_field("recall_max_injected_chars", "Maximum total characters injected by recall", type="integer", minimum=100, maximum=50000, default=4000),
+    _cfg_field("session_start_listing", "List preferences and entities at session start", type="boolean", default=True),
     _cfg_field("profile_token_budget", "Maximum session-start memory tokens injected", type="integer", minimum=500, maximum=50000, default=6000),
     _cfg_field("recall_timeout_seconds", "Total timeout for recall (seconds)", **_NUM, default=4.0),
     _cfg_field("recall_request_timeout_seconds", "Per-request timeout for recall (seconds)", **_NUM, default=_DEFAULT_RECALL_REQUEST_TIMEOUT_SECONDS),
@@ -2341,12 +2342,16 @@ class OpenVikingMemoryProvider(MemoryProvider):
                 if _status_code_from_error(e) not in {404, 410}:
                     return ""
                 profile = ""
-            listings = []
-            for uri in uris[1:]:
+            config, env = self._profile_config_and_env()
+            listing_uris = uris[1:] if self._setting("session_start_listing", config, env=env) else ()
+            listings = [[], []]
+            for index, uri in enumerate(listing_uris):
                 try:
-                    listings.append(self._extract_memory_listing(budgeted_get("/api/v1/fs/ls", {"uri": uri, **_SESSION_START_LIST_PARAMS})))
+                    listings[index] = self._extract_memory_listing(
+                        budgeted_get("/api/v1/fs/ls", {"uri": uri, **_SESSION_START_LIST_PARAMS})
+                    )
                 except Exception:
-                    listings.append([])
+                    continue
         except Exception as e:
             logger.debug("OpenViking session-start memory prefetch failed: %s", e)
             return ""
