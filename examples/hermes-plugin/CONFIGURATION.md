@@ -142,6 +142,18 @@ Set `agent: hermes` to restore peer-scoped writes. Memories written at user
 scope before this change stay there and remain searchable. This setting
 changes future writes, not the location of existing memories.
 
+### Session-start memory listing
+
+Set `memory.openviking.session_start_listing` to `false` to omit the
+`<available-memories>` catalog and skip both preferences and entities list
+requests. The profile read, query-based recall and explicit memory tools are
+unchanged. This is not an access control. The default is `true`; the profile's
+`OPENVIKING_SESSION_START_LISTING` environment setting takes precedence.
+
+Use `hermes config set memory.openviking.session_start_listing false` and
+verify in a new session. To restore the default, unset the environment
+override and run `hermes config unset memory.openviking.session_start_listing`.
+
 ### Gateway senders and automatic recall
 
 The external provider attaches the current gateway sender to captured user
